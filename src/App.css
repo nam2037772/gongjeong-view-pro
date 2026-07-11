@@ -1,0 +1,627 @@
+/* ==========================================================================
+   Munseobang Design System (MDS) - 공정뷰 Pro 테마 사양
+   ========================================================================== */
+
+/* 1. 디자인 토큰 및 CSS 변수 */
+:root {
+  --mds-bg-main: #0f172a;       /* 다크 슬레이트 메인 배경 */
+  --mds-bg-card: rgba(30, 41, 59, 0.7); /* 반투명 카드 배경 */
+  --mds-border: rgba(148, 163, 184, 0.15);
+  --mds-border-hover: rgba(148, 163, 184, 0.3);
+  --mds-text-primary: #f8fafc;
+  --mds-text-secondary: #94a3b8;
+  --mds-text-muted: #64748b;
+  --mds-accent: #38bdf8;        /* 시안 블루 악센트 */
+  --mds-accent-hover: #0ea5e9;
+  --mds-success: #22c55e;
+  --mds-shadow-premium: 0 12px 40px rgba(0, 0, 0, 0.3);
+  --mds-radius: 12px;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+/* 2. 초기 리셋 및 기본 설정 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--mds-bg-main);
+  color: var(--mds-text-primary);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mds-container {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* 3. 헤더 영역 스타일 */
+.mds-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 24px;
+  background: rgba(15, 23, 42, 0.8);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--mds-border);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.mds-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mds-logo {
+  font-size: 20px;
+}
+
+.mds-title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.mds-badge {
+  font-size: 11px;
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--mds-accent);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.mds-header__actions {
+  display: flex;
+  gap: 12px;
+}
+
+/* 4. 메인 레이아웃 및 그리드 */
+.mds-main-layout {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 24px;
+  gap: 24px;
+}
+
+/* 5. 좌측 컨트롤러 사이드바 */
+.mds-sidebar {
+  width: 360px;
+  flex-shrink: 0;
+}
+
+.mds-card {
+  background: var(--mds-bg-card);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--mds-border);
+  border-radius: var(--mds-radius);
+  padding: 24px;
+  box-shadow: var(--mds-shadow-premium);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.mds-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--mds-text-primary);
+  border-left: 3px solid var(--mds-accent);
+  padding-left: 8px;
+}
+
+.mds-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mds-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mds-text-secondary);
+}
+
+.mds-field input[type="text"],
+.mds-field input[type="date"],
+.mds-field select {
+  width: 100%;
+  padding: 10px 14px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid var(--mds-border);
+  border-radius: 8px;
+  color: var(--mds-text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+.mds-field input[type="text"]:focus,
+.mds-field input[type="date"]:focus,
+.mds-field select:focus {
+  outline: none;
+  border-color: var(--mds-accent);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+}
+
+.mds-field--checkbox {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.mds-field--checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+
+/* 도면 업로드 드롭존 */
+.mds-dropzone {
+  border: 2px dashed var(--mds-border);
+  border-radius: 8px;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: rgba(15, 23, 42, 0.2);
+  margin-bottom: 6px;
+}
+
+.mds-dropzone:hover {
+  border-color: var(--mds-accent);
+  background: rgba(56, 189, 248, 0.05);
+}
+
+.mds-dropzone.is-active {
+  border-style: solid;
+  border-color: var(--mds-success);
+  background: rgba(34, 197, 94, 0.05);
+}
+
+.mds-dropzone span {
+  font-size: 12px;
+  color: var(--mds-text-secondary);
+}
+
+.mds-dropzone__preview {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.mds-btn-clear {
+  background: none;
+  border: none;
+  color: var(--mds-text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.mds-btn-clear:hover {
+  color: #ef4444;
+}
+
+/* 공정 단계 셀렉터 */
+.mds-stage-selector {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.mds-stage-btn {
+  padding: 10px;
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px solid var(--mds-border);
+  border-radius: 6px;
+  color: var(--mds-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mds-stage-btn:hover {
+  border-color: var(--mds-border-hover);
+  color: var(--mds-text-primary);
+}
+
+.mds-stage-btn.is-active {
+  background: var(--mds-accent);
+  border-color: var(--mds-accent);
+  color: #0f172a;
+  font-weight: 700;
+}
+
+/* 버튼 정의 */
+.mds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+  border: none;
+}
+
+.mds-btn--primary {
+  background: var(--mds-accent);
+  color: #0f172a;
+}
+
+.mds-btn--primary:hover {
+  background: var(--mds-accent-hover);
+}
+
+.mds-btn--secondary {
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid var(--mds-border);
+  color: var(--mds-text-primary);
+}
+
+.mds-btn--secondary:hover {
+  background: rgba(148, 163, 184, 0.15);
+}
+
+.mds-btn--large {
+  padding: 14px 24px;
+  font-size: 15px;
+}
+
+.mds-btn--block {
+  width: 100%;
+}
+
+.mds-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 6. 우측 결과 콘텐츠 패널 */
+.mds-content {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+
+/* 빈 상태 화면 */
+.mds-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  min-height: 450px;
+  border: 2px dashed var(--mds-border);
+  border-radius: var(--mds-radius);
+  background: rgba(30, 41, 59, 0.2);
+  text-align: center;
+  padding: 40px;
+}
+
+.mds-empty-state__icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+
+.mds-empty-state h3 {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.mds-empty-state p {
+  color: var(--mds-text-secondary);
+  font-size: 14px;
+}
+
+/* 로딩 화면 */
+.mds-loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(8px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  border-radius: var(--mds-radius);
+}
+
+.mds-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid rgba(56, 189, 248, 0.1);
+  border-left-color: var(--mds-accent);
+  border-radius: 50%;
+  animation: mds-spin 0.8s linear infinite;
+}
+
+@keyframes mds-spin {
+  to { transform: rotate(360deg); }
+}
+
+.mds-loading-overlay p {
+  font-size: 14px;
+  color: var(--mds-accent);
+  font-weight: 500;
+}
+
+/* 7. 회의자료 A4 리포트 시트 */
+.mds-report-sheet {
+  background: #ffffff;
+  color: #1e293b;
+  border-radius: var(--mds-radius);
+  padding: 40px;
+  box-shadow: var(--mds-shadow-premium);
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.mds-report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  border-bottom: 2px solid #334155;
+  padding-bottom: 20px;
+}
+
+.mds-report-header h2 {
+  font-size: 24px;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.5px;
+}
+
+.mds-report-subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+.mds-report-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 12px 18px;
+  border-radius: 8px;
+}
+
+.mds-meta-item {
+  display: flex;
+  font-size: 13px;
+}
+
+.mds-meta-item .label {
+  font-weight: 700;
+  width: 90px;
+  color: #475569;
+}
+
+.mds-meta-item .value {
+  color: #0f172a;
+  font-weight: 500;
+}
+
+/* 이미지 보고서 그리드 */
+.mds-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+.mds-report-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.mds-report-card__label {
+  background: #f1f5f9;
+  border-bottom: 1px solid #cbd5e1;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.mds-report-card__media {
+  aspect-ratio: 4/3;
+  width: 100%;
+  background: #f8fafc;
+  border-bottom: 1px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mds-report-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mds-report-card__content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mds-report-card__content h4 {
+  font-size: 14px;
+  color: #0f172a;
+}
+
+.mds-report-card__content .highlight {
+  font-size: 14px;
+  font-weight: 800;
+  color: #e11d48;
+}
+
+.mds-report-card__content .highlight--blue {
+  color: #0284c7;
+}
+
+.mds-report-card__content .description {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.5;
+}
+
+/* 보고서 하단 서명란 */
+.mds-report-footer {
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 20px;
+  font-size: 11px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.mds-report-footer p {
+  max-width: 60%;
+  line-height: 1.4;
+}
+
+.mds-report-sign-wrap {
+  display: flex;
+  gap: 20px;
+}
+
+.sign-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+  font-size: 11px;
+  color: #475569;
+}
+
+.sign-line {
+  width: 100px;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+/* ==========================================================================
+   8. 미디어 쿼리 (반응형 모바일 지원)
+   ========================================================================== */
+@media (max-width: 1024px) {
+  .mds-main-layout {
+    flex-direction: column;
+    padding: 16px;
+  }
+  
+  .mds-sidebar {
+    width: 100%;
+  }
+
+  .mds-report-sheet {
+    padding: 24px;
+  }
+}
+
+@media (max-width: 640px) {
+  .mds-report-header {
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .mds-report-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   9. 인쇄 미디어 쿼리 (@media print - A4 세로 인쇄 규격 강제 정의)
+   ========================================================================== */
+@media print {
+  /* 다크 배경 제거 및 흰색 용지 최적화 */
+  body, html {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .mds-container {
+    min-height: auto;
+  }
+
+  /* 폼 컨트롤러 및 헤더 등 불필요한 요소 숨김 */
+  .no-print,
+  .mds-header,
+  .mds-sidebar,
+  .mds-empty-state,
+  .mds-loading-overlay {
+    display: none !important;
+  }
+
+  /* 메인 콘텐츠를 A4용지 넓이에 맞춤 */
+  .mds-main-layout {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .mds-content {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* 리포트 시트를 A4 규격에 맞춤 */
+  .mds-report-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 210mm !important; /* A4 가로 규격 */
+  }
+
+  /* 페이지 나눔 방지 */
+  .mds-report-card {
+    page-break-inside: avoid;
+  }
+
+  .mds-report-footer {
+    position: absolute;
+    bottom: 20mm;
+    width: 100%;
+    page-break-inside: avoid;
+  }
+}
