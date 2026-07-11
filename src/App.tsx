@@ -2,8 +2,15 @@ import { useState, useRef } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import type { ConstructionStage, RenderPreset } from './types'
 import { STAGE_LABELS, NEXT_STAGE_LABELS } from './types'
-import { getMockImages } from './data/mockData'
+import { getMockImages, MOCK_IMAGES } from './data/mockData'
 import './App.css'
+
+interface UploadedAsset {
+  id: string
+  name: string
+  category: 'plan' | 'elevation' | 'section' | 'general'
+  dataUrl: string
+}
 
 function App() {
   // 1. 상태 정의
@@ -11,12 +18,9 @@ function App() {
   const [currentStage, setCurrentStage] = useState<ConstructionStage>('foundation')
   const [targetDate, setTargetDate] = useState<string>('2026-08-15')
   const [preset, setPreset] = useState<RenderPreset>('sketch')
-  const [isMockMode, setIsMockMode] = useState<boolean>(true)
   
-  // 도면 이미지 바이너리 저장 상태
-  const [planImage, setPlanImage] = useState<string | null>(null)
-  const [elevationImage, setElevationImage] = useState<string | null>(null)
-  const [sectionImage, setSectionImage] = useState<string | null>(null)
+  // 업로드된 다중 자산 목록
+  const [uploadedAssets, setUploadedAssets] = useState<UploadedAsset[]>([])
 
   // 생성 완료 상태 및 로딩 제어
   const [isLoading, setIsLoading] = useState<boolean>(false)
@@ -30,25 +34,43 @@ function App() {
   } | null>(null)
 
   // 파일 인풋 참조
-  const planInputRef = useRef<HTMLInputElement>(null)
-  const elevationInputRef = useRef<HTMLInputElement>(null)
-  const sectionInputRef = useRef<HTMLInputElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // 2. 파일 핸들링 로직
-  const processFile = (file: File, type: 'plan' | 'elevation' | 'section') => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      const result = e.target?.result as string
-      if (type === 'plan') setPlanImage(result)
-      if (type === 'elevation') setElevationImage(result)
-      if (type === 'section') setSectionImage(result)
-    }
-    reader.readAsDataURL(file)
+  // 2. 도면 파일 자동 분류 핸들러 (Mock AI)
+  const classifyFile = (fileName: string): 'plan' | 'elevation' | 'section' | 'general' => {
+    const lowerName = fileName.toLowerCase()
+    if (lowerName.includes('plan') || lowerName.includes('평면')) return 'plan'
+    if (lowerName.includes('elevation') || lowerName.includes('facade') || lowerName.includes('입면') || lowerName.includes('외관')) return 'elevation'
+    if (lowerName.includes('section') || lowerName.includes('단면')) return 'section'
+    return 'general'
   }
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>, type: 'plan' | 'elevation' | 'section') => {
-    if (e.target.files && e.target.files[0]) {
-      processFile(e.target.files[0], type)
+  const handleFiles = (files: FileList) => {
+
+    
+    Array.from(files).forEach((file) => {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        const dataUrl = e.target?.result as string
+        const category = classifyFile(file.name)
+        
+        setUploadedAssets((prev) => [
+          ...prev,
+          {
+            id: crypto.randomUUID(),
+            name: file.name,
+            category,
+            dataUrl
+          }
+        ])
+      }
+      reader.readAsDataURL(file)
+    })
+  }
+
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      handleFiles(e.target.files)
     }
   }
 
@@ -56,17 +78,15 @@ function App() {
     e.preventDefault()
   }
 
-  const handleDrop = (e: DragEvent<HTMLDivElement>, type: 'plan' | 'elevation' | 'section') => {
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault()
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      processFile(e.dataTransfer.files[0], type)
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleFiles(e.dataTransfer.files)
     }
   }
 
-  const triggerInput = (type: 'plan' | 'elevation' | 'section') => {
-    if (type === 'plan') planInputRef.current?.click()
-    if (type === 'elevation') elevationInputRef.current?.click()
-    if (type === 'section') sectionInputRef.current?.click()
+  const removeAsset = (id: string) => {
+    setUploadedAssets((prev) => prev.filter((asset) => asset.id !== id))
   }
 
   // 3. 생성하기 로직
@@ -80,7 +100,6 @@ function App() {
 
     // AI 이미지 생성 딜레이 모사 (800ms)
     setTimeout(() => {
-      // Mock 이미지 매칭
       const { currentUrl, targetUrl } = getMockImages(currentStage)
 
       setReportData({
@@ -101,9 +120,16 @@ function App() {
     setReportData(null)
   }
 
-  // 4. PDF 인쇄 보고서화
   const handlePrint = () => {
     window.print()
+  }
+
+  // 자산 범주에 따른 한글 표시용
+  const getCategoryLabel = (category: string) => {
+    if (category === 'plan') return '평면도 (Plan)'
+    if (category === 'elevation') return '입면도 (Elevation)'
+    if (category === 'section') return '단면도 (Section)'
+    return '기타 자산 (Asset)'
   }
 
   return (
@@ -113,7 +139,7 @@ function App() {
         <div className="mds-header__brand">
           <div className="mds-logo">🛠️</div>
           <h1 className="mds-title">공정뷰 Pro</h1>
-          <span className="mds-badge">MVP V1</span>
+          <span className="mds-badge">MVP V1.1</span>
         </div>
         <div className="mds-header__actions">
           {showReport && (
@@ -146,84 +172,43 @@ function App() {
               />
             </div>
 
-            {/* 도면 파일 업로드 드롭존 그룹 */}
+            {/* 범용 도면/파일 다중 업로드 드롭존 */}
             <div className="mds-field">
-              <label>도면 업로드</label>
-              
-              {/* 평면도 */}
+              <label>현장 도면 및 사진 업로드</label>
               <div 
-                className={`mds-dropzone ${planImage ? 'is-active' : ''}`}
-                id="plan-upload"
+                className="mds-dropzone mds-dropzone--multiple"
+                id="asset-upload"
                 onDragOver={handleDragOver}
-                onDrop={(e) => handleDrop(e, 'plan')}
-                onClick={() => triggerInput('plan')}
+                onDrop={handleDrop}
+                onClick={() => fileInputRef.current?.click()}
               >
                 <input 
                   type="file" 
-                  ref={planInputRef} 
-                  onChange={(e) => handleFileChange(e, 'plan')} 
-                  accept="image/*"
+                  ref={fileInputRef} 
+                  onChange={handleFileChange} 
+                  accept="image/*,application/pdf"
+                  multiple
                   style={{ display: 'none' }}
                 />
-                {planImage ? (
-                  <div className="mds-dropzone__preview">
-                    <span>📄 평면도 등록됨</span>
-                    <button className="mds-btn-clear" onClick={(e) => { e.stopPropagation(); setPlanImage(null); }}>×</button>
-                  </div>
-                ) : (
-                  <span>📂 평면도 업로드 (Drag & Drop)</span>
-                )}
+                <span>📂 도면/파일 끌어다 놓기 (다중 선택 가능)</span>
               </div>
 
-              {/* 입면도 */}
-              <div 
-                className={`mds-dropzone ${elevationImage ? 'is-active' : ''}`}
-                id="elevation-upload"
-                onDragOver={handleDragOver}
-                onDrop={(e) => handleDrop(e, 'elevation')}
-                onClick={() => triggerInput('elevation')}
-              >
-                <input 
-                  type="file" 
-                  ref={elevationInputRef} 
-                  onChange={(e) => handleFileChange(e, 'elevation')} 
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                />
-                {elevationImage ? (
-                  <div className="mds-dropzone__preview">
-                    <span>📄 입면도 등록됨</span>
-                    <button className="mds-btn-clear" onClick={(e) => { e.stopPropagation(); setElevationImage(null); }}>×</button>
-                  </div>
-                ) : (
-                  <span>📂 입면도 업로드 (Drag & Drop)</span>
-                )}
-              </div>
-
-              {/* 단면도 (선택) */}
-              <div 
-                className={`mds-dropzone ${sectionImage ? 'is-active' : ''}`}
-                id="section-upload"
-                onDragOver={handleDragOver}
-                onDrop={(e) => handleDrop(e, 'section')}
-                onClick={() => triggerInput('section')}
-              >
-                <input 
-                  type="file" 
-                  ref={sectionInputRef} 
-                  onChange={(e) => handleFileChange(e, 'section')} 
-                  accept="image/*"
-                  style={{ display: 'none' }}
-                />
-                {sectionImage ? (
-                  <div className="mds-dropzone__preview">
-                    <span>📄 단면도 등록됨</span>
-                    <button className="mds-btn-clear" onClick={(e) => { e.stopPropagation(); setSectionImage(null); }}>×</button>
-                  </div>
-                ) : (
-                  <span>📂 (선택) 단면도 업로드</span>
-                )}
-              </div>
+              {/* 업로드된 파일 리스트 & 자동 분류 결과 */}
+              {uploadedAssets.length > 0 && (
+                <div className="mds-asset-list" id="uploaded-asset-list">
+                  {uploadedAssets.map((asset) => (
+                    <div key={asset.id} className="mds-asset-item">
+                      <div className="mds-asset-info">
+                        <span className={`mds-file-badge mds-file-badge--${asset.category}`}>
+                          {getCategoryLabel(asset.category)}
+                        </span>
+                        <span className="mds-file-name" title={asset.name}>{asset.name}</span>
+                      </div>
+                      <button className="mds-btn-clear" onClick={(e) => { e.stopPropagation(); removeAsset(asset.id); }}>×</button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* 현재 공정 선택 */}
@@ -264,18 +249,6 @@ function App() {
               </select>
             </div>
 
-            {/* AI 기동 모드 */}
-            <div className="mds-field mds-field--checkbox">
-              <label>
-                <input 
-                  type="checkbox" 
-                  checked={isMockMode} 
-                  onChange={(e) => setIsMockMode(e.target.checked)} 
-                />
-                AI 시뮬레이션 모드 (API 키 없이 즉시 생성)
-              </label>
-            </div>
-
             <button
               className="mds-btn mds-btn--primary mds-btn--large mds-btn--block"
               id="generate-btn"
@@ -297,14 +270,71 @@ function App() {
           )}
 
           {!showReport ? (
-            <div className="mds-empty-state no-print">
-              <div className="mds-empty-state__icon">📐</div>
-              <h3>도면 기반 시각적 공정뷰</h3>
-              <p>좌측 현장 정보와 도면을 등록한 뒤 생성 버튼을 누르면,<br />회의 보고용 예상 조감도가 즉시 빌드됩니다.</p>
+            /* 생성 전 화면 개선: 투명 예시 보고서 프리뷰 및 가이드 오버레이 */
+            <div className="mds-report-sample-container">
+              <div className="mds-report-sample-overlay no-print">
+                <div className="mds-report-sample-overlay__card">
+                  <div className="icon">📐</div>
+                  <h3>도면 드롭 후 생성하기를 눌러주세요</h3>
+                  <p>도면을 드래그 앤 드롭하고 생성을 시작하면,<br />아래 예시와 같은 회의 보고용 예상 조감 시트가 완성됩니다.</p>
+                </div>
+              </div>
+              
+              {/* 반투명 예시 보고서 시트 */}
+              <article className="mds-report-sheet mds-report-sheet--sample" id="sample-report-sheet">
+                <header className="mds-report-header">
+                  <div className="mds-report-header__main">
+                    <h2>현장 공정 예측 보고서 (예시)</h2>
+                    <p className="mds-report-subtitle">건축주 및 발주처 의사결정 회의 설명 자료</p>
+                  </div>
+                  <div className="mds-report-meta">
+                    <div className="mds-meta-item">
+                      <span className="label">현 장 명 :</span>
+                      <span className="value">서귀포 단독주택 신축공사 (예시)</span>
+                    </div>
+                    <div className="mds-meta-item">
+                      <span className="label">작성기준일 :</span>
+                      <span className="value">2026-07-11</span>
+                    </div>
+                    <div className="mds-meta-item">
+                      <span className="label">공정예상일 :</span>
+                      <span className="value">2026-08-15</span>
+                    </div>
+                  </div>
+                </header>
+
+                <div className="mds-report-grid">
+                  <div className="mds-report-card">
+                    <div className="mds-report-card__label">① 현재 단계 현황 (예시)</div>
+                    <div className="mds-report-card__media">
+                      <img src={MOCK_IMAGES.frame} alt="현재 골조 예시" />
+                    </div>
+                    <div className="mds-report-card__content">
+                      <h4>공정 상태: <span className="highlight">골조 공사</span></h4>
+                      <p className="description">
+                        업로드된 입면도 구조 분석에 의거하여 현재 골조 단계의 예상 매스 스케치를 도시하였습니다.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mds-report-card">
+                    <div className="mds-report-card__label">② 예상일 기준 예측 현황 (예시)</div>
+                    <div className="mds-report-card__media">
+                      <img src={MOCK_IMAGES.finishing} alt="예상 마감 예시" />
+                    </div>
+                    <div className="mds-report-card__content">
+                      <h4>다음 예정 공정: <span className="highlight highlight--blue">마감 공사</span></h4>
+                      <p className="description">
+                        해당 예상일 기준일에 도달하면 골조 및 외부 구조 완료에 따른 마감 작업 단계로 이행될 것임을 예측 시각화하였습니다.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </article>
             </div>
           ) : (
+            /* 실제 생성 완료된 A4 보고서 시트 */
             <article className="mds-report-sheet" id="report-sheet">
-              {/* 회의록 상단 타이틀 구조 */}
               <header className="mds-report-header">
                 <div className="mds-report-header__main">
                   <h2>현장 공정 예측 보고서</h2>
@@ -326,7 +356,6 @@ function App() {
                 </div>
               </header>
 
-              {/* 현재/예상 이미지 조감도 그리드 */}
               <div className="mds-report-grid">
                 {/* ① 현재 상태 */}
                 <div className="mds-report-card">
@@ -361,7 +390,6 @@ function App() {
                 </div>
               </div>
 
-              {/* 회의록 하단 하이드 서명/안내 란 */}
               <footer className="mds-report-footer">
                 <p>본 시뮬레이션은 도면 기반의 개략적 형상 변환 이미지이며, 실제 시공 디테일 및 마감 사양과는 차이가 있을 수 있습니다.</p>
                 <div className="mds-report-sign-wrap">

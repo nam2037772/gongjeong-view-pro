@@ -1,36 +1,42 @@
 import { test, expect } from '@playwright/test'
 
-test.describe('공정뷰 Pro MVP V1 스모크 테스트', () => {
+test.describe('공정뷰 Pro MVP V1.1 스모크 테스트', () => {
   test.beforeEach(async ({ page }) => {
     // Vite 개발 서버로 이동
     await page.goto('http://localhost:5173/')
   })
 
-  test('1. 메인 대시보드 로딩 및 설정 컨트롤 패널 검증', async ({ page }) => {
+  test('1. 메인 대시보드 로딩 및 V1.1 설정 컨트롤 패널 검증', async ({ page }) => {
     // 1) 헤더 타이틀 및 배지 검증
     await expect(page.locator('.mds-title')).toHaveText('공정뷰 Pro')
-    await expect(page.locator('.mds-badge')).toHaveText('MVP V1')
+    await expect(page.locator('.mds-badge')).toHaveText('MVP V1.1')
 
-    // 2) 설정 입력 영역 유효성 확인
+    // 2) 최소화된 설정 입력 영역 유효성 확인
     await expect(page.locator('#site-name')).toHaveValue('제주 아라 주택 신축공사')
-    await expect(page.locator('#plan-upload')).toBeVisible()
-    await expect(page.locator('#elevation-upload')).toBeVisible()
-    await expect(page.locator('#section-upload')).toBeVisible()
+    
+    // 3) 단일 범용 드롭존 노출 확인
+    await expect(page.locator('#asset-upload')).toBeVisible()
+    
+    // 4) 타겟 데이트 피커 및 생성 버튼 존재 확인
     await expect(page.locator('#target-date')).toBeVisible()
     await expect(page.locator('#generate-btn')).toBeVisible()
   })
 
-  test('2. 생성 버튼 클릭 전 빈 상태 가이드 확인', async ({ page }) => {
-    // 1) 빈 안내 가이드가 활성화되어 있는지 확인
-    const emptyState = page.locator('.mds-empty-state')
-    await expect(emptyState).toBeVisible()
-    await expect(emptyState.locator('h3')).toHaveText('도면 기반 시각적 공정뷰')
+  test('2. 생성 전 반투명 예시 프리뷰 보고서 템플릿 노출 검증', async ({ page }) => {
+    // 1) 가이드 오버레이 활성화 확인
+    const overlay = page.locator('.mds-report-sample-overlay')
+    await expect(overlay).toBeVisible()
+    await expect(overlay.locator('h3')).toHaveText('도면 드롭 후 생성하기를 눌러주세요')
 
-    // 2) 아직 보고서 시트가 렌더링되지 않았는지 확인
+    // 2) 반투명 예시 리포트 시트가 배경에 서브 노출되는지 확인
+    const sampleSheet = page.locator('#sample-report-sheet')
+    await expect(sampleSheet).toBeVisible()
+    
+    // 3) 실제 액티브 리포트 시트는 아직 존재하지 않는지 검증
     await expect(page.locator('#report-sheet')).toHaveCount(0)
   })
 
-  test('3. 공정 예측 이미지 생성 프로세스 및 보고서 출력 결과 검증', async ({ page }) => {
+  test('3. 공정 예측 이미지 생성 및 V1.1 보고서 출력 결과 검증', async ({ page }) => {
     // 1) 현장명 변경 입력
     const testSiteName = '서귀포 펜션 신축공사 현장'
     await page.fill('#site-name', testSiteName)
