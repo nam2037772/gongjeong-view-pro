@@ -57,6 +57,35 @@ function App() {
     return () => clearTimeout(timer)
   }, [isLoading])
 
+  // 글로벌 붙여넣기 감지 및 자동 분기 매핑
+  useEffect(() => {
+    const handleGlobalPaste = (e: any) => {
+      if (showReport || isLoading) return
+      const items = e.clipboardData?.items
+      if (!items) return
+
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') !== -1) {
+          const file = items[i].getAsFile()
+          if (file) {
+            e.preventDefault()
+            if (!floorPlanUrl) {
+              handleFloorFile(file)
+            } else if (!elevationUrl) {
+              handleElevationFile(file)
+            }
+            break
+          }
+        }
+      }
+    }
+
+    document.addEventListener('paste', handleGlobalPaste)
+    return () => {
+      document.removeEventListener('paste', handleGlobalPaste)
+    }
+  }, [floorPlanUrl, elevationUrl, showReport, isLoading])
+
   // 5. 파일 처리 핸들러
   const handleFloorFile = (file: File) => {
     const reader = new FileReader()
@@ -198,7 +227,12 @@ function App() {
                     <input 
                       type="file" 
                       ref={floorInputRef}
-                      onChange={(e) => e.target.files && handleFloorFile(e.target.files[0])}
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files.length > 0) {
+                          handleFloorFile(e.target.files[0])
+                          e.target.value = ""
+                        }
+                      }}
                       onClick={(e) => e.stopPropagation()}
                       accept="image/*"
                       style={{ display: 'none' }}
@@ -238,7 +272,12 @@ function App() {
                     <input 
                       type="file" 
                       ref={elevationInputRef}
-                      onChange={(e) => e.target.files && handleElevationFile(e.target.files[0])}
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files.length > 0) {
+                          handleElevationFile(e.target.files[0])
+                          e.target.value = ""
+                        }
+                      }}
                       onClick={(e) => e.stopPropagation()}
                       accept="image/*"
                       style={{ display: 'none' }}
