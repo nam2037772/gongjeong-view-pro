@@ -1,27 +1,20 @@
-export type ConstructionStage = 'foundation' | 'frame' | 'finishing' | 'completion'
+export type ConstructionStage = 
+  | 'excavation'   // 터파기
+  | 'foundation'   // 기초공사
+  | 'underground'  // 지하층 골조
+  | 'first_floor'  // 1층 골조
+  | 'full_frame'   // 전체 골조
+  | 'exterior'     // 외장공사
+  | 'interior'     // 내부 마감
+  | 'completion'   // 완공
 
 export const STAGE_LABELS: Record<ConstructionStage, string> = {
-  foundation: '기초 공사',
-  frame: '골조 공사',
-  finishing: '마감 공사',
+  excavation: '터파기',
+  foundation: '기초공사',
+  underground: '지하층 골조',
+  first_floor: '1층 골조',
+  full_frame: '전체 골조',
+  exterior: '외장공사',
+  interior: '내부 마감',
   completion: '완공'
-}
-
-export const NEXT_STAGE_LABELS: Record<ConstructionStage, string> = {
-  foundation: '골조 공사',
-  frame: '마감 공사',
-  finishing: '완공',
-  completion: '완공 완료'
-}
-
-export type RenderPreset = 'sketch' | 'white-mass' | 'concept'
-
-export interface ProjectData {
-  projectName: string
-  targetDate: string
-  currentStage: ConstructionStage
-  preset: RenderPreset
-  planImage: string | null
-  elevationImage: string | null
-  sectionImage: string | null
 }
