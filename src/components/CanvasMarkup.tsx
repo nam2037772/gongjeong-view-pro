@@ -21,6 +21,7 @@ export function CanvasMarkup({ imageUrl, currentBox, nextBox, onUpdateBoxes }: C
   const [mode, setMode] = useState<DrawingMode>('current')
   const [isDrawing, setIsDrawing] = useState<boolean>(false)
   const [startPos, setStartPos] = useState<{ x: number; y: number } | null>(null)
+  const [aspectRatio, setAspectRatio] = useState<number>(4 / 3)
   
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -125,12 +126,19 @@ export function CanvasMarkup({ imageUrl, currentBox, nextBox, onUpdateBoxes }: C
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
+        style={{ aspectRatio }}
       >
         <img 
           src={imageUrl} 
           alt="대표 도면 마킹용" 
           className="mds-markup-bg-img"
           draggable="false"
+          onLoad={(e) => {
+            const img = e.currentTarget
+            if (img.naturalWidth && img.naturalHeight) {
+              setAspectRatio(img.naturalWidth / img.naturalHeight)
+            }
+          }}
         />
 
         {/* 현재 공정 영역 오버레이 (Red Box) */}

@@ -12,6 +12,7 @@ interface UploadedAsset {
   name: string
   category: 'plan' | 'elevation' | 'section' | 'general'
   dataUrl: string
+  ratio: number
 }
 
 function App() {
@@ -42,6 +43,7 @@ function App() {
     // 실제 도면 및 마킹 정보
     hasActualDrawing: boolean
     drawingUrl: string | null
+    drawingRatio: number | null
     currentBox: MarkupBox | null
     nextBox: MarkupBox | null
   } | null>(null)
@@ -73,14 +75,29 @@ function App() {
         const dataUrl = e.target?.result as string
         const category = classifyFile(file.name)
         
-        const newAsset: UploadedAsset = {
-          id: crypto.randomUUID(),
-          name: file.name,
-          category,
-          dataUrl
+        const imgObj = new Image()
+        imgObj.onload = () => {
+          const ratio = imgObj.naturalWidth / imgObj.naturalHeight
+          const newAsset: UploadedAsset = {
+            id: crypto.randomUUID(),
+            name: file.name,
+            category,
+            dataUrl,
+            ratio
+          }
+          setUploadedAssets((prev) => [...prev, newAsset])
         }
-
-        setUploadedAssets((prev) => [...prev, newAsset])
+        imgObj.onerror = () => {
+          const newAsset: UploadedAsset = {
+            id: crypto.randomUUID(),
+            name: file.name,
+            category,
+            dataUrl,
+            ratio: 4 / 3
+          }
+          setUploadedAssets((prev) => [...prev, newAsset])
+        }
+        imgObj.src = dataUrl
       }
       reader.readAsDataURL(file)
     })
@@ -136,6 +153,7 @@ function App() {
         targetUrl,
         hasActualDrawing,
         drawingUrl: selectedAsset ? selectedAsset.dataUrl : null,
+        drawingRatio: selectedAsset ? selectedAsset.ratio : null,
         currentBox,
         nextBox
       })
@@ -431,7 +449,7 @@ function App() {
                   <div className="mds-report-card__label">① 현재 단계 현황</div>
                   <div className="mds-report-card__media mds-report-card__media--actual">
                     {reportData?.hasActualDrawing && reportData?.drawingUrl ? (
-                      <div className="mds-report-media-wrapper">
+                      <div className="mds-report-media-wrapper" style={{ aspectRatio: reportData.drawingRatio || 4/3 }}>
                         <img src={reportData.drawingUrl} alt="현재 단계 조감도" />
                         {reportData.currentBox && (
                           <div 
@@ -464,7 +482,7 @@ function App() {
                   <div className="mds-report-card__label">② 예상일 기준 ({reportData?.targetDate}) 예측 현황</div>
                   <div className="mds-report-card__media mds-report-card__media--actual">
                     {reportData?.hasActualDrawing && reportData?.drawingUrl ? (
-                      <div className="mds-report-media-wrapper">
+                      <div className="mds-report-media-wrapper" style={{ aspectRatio: reportData.drawingRatio || 4/3 }}>
                         <img src={reportData.drawingUrl} alt="예상일 조감도" />
                         {reportData.nextBox && (
                           <div 
