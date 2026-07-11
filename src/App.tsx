@@ -100,21 +100,41 @@ function App() {
 
   // 5. 파일 처리 핸들러
   const handleFloorFile = (file: File) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setFloorPlanUrl(e.target?.result as string)
-      setFloorPlanName(file.name)
+    if (!file) return
+    try {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        if (e.target?.result) {
+          setFloorPlanUrl(e.target.result as string)
+          setFloorPlanName(file.name || 'floor_plan.png')
+        }
+      }
+      reader.onerror = (err) => {
+        console.error('평면도 로드 에러:', err)
+      }
+      reader.readAsDataURL(file)
+    } catch (err) {
+      console.error('평면도 FileReader 예외:', err)
     }
-    reader.readAsDataURL(file)
   }
 
   const handleElevationFile = (file: File) => {
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      setElevationUrl(e.target?.result as string)
-      setElevationName(file.name)
+    if (!file) return
+    try {
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        if (e.target?.result) {
+          setElevationUrl(e.target.result as string)
+          setElevationName(file.name || 'elevation_plan.png')
+        }
+      }
+      reader.onerror = (err) => {
+        console.error('입면도 로드 에러:', err)
+      }
+      reader.readAsDataURL(file)
+    } catch (err) {
+      console.error('입면도 FileReader 예외:', err)
     }
-    reader.readAsDataURL(file)
   }
 
   const handleFloorDrop = (e: DragEvent<HTMLDivElement>) => {
@@ -235,6 +255,7 @@ function App() {
                     onDragOver={handleDragOver}
                     onDrop={handleFloorDrop}
                     onClick={(e) => {
+                      if (floorPlanUrl) return;
                       if (e.target !== floorInputRef.current) {
                         floorInputRef.current?.click()
                       }
@@ -250,7 +271,7 @@ function App() {
                         }
                       }}
                       accept="image/*"
-                      style={{ display: 'none' }}
+                      style={{ opacity: 0, position: 'absolute', width: '1px', height: '1px', zIndex: -1 }}
                     />
                     {floorPlanUrl ? (
                       <div className="mds-upload-status">
@@ -283,6 +304,7 @@ function App() {
                     onDragOver={handleDragOver}
                     onDrop={handleElevationDrop}
                     onClick={(e) => {
+                      if (elevationUrl) return;
                       if (e.target !== elevationInputRef.current) {
                         elevationInputRef.current?.click()
                       }
@@ -298,7 +320,7 @@ function App() {
                         }
                       }}
                       accept="image/*"
-                      style={{ display: 'none' }}
+                      style={{ opacity: 0, position: 'absolute', width: '1px', height: '1px', zIndex: -1 }}
                     />
                     {elevationUrl ? (
                       <div className="mds-upload-status">
