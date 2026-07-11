@@ -57,7 +57,19 @@ function App() {
     return () => clearTimeout(timer)
   }, [isLoading])
 
-  // 글로벌 붙여넣기 감지 및 자동 분기 매핑
+  // 4-2. 실시간 최신 상태를 비동기 이벤트 핸들러에서 안전하게 참조하기 위한 Mutable Refs
+  const floorPlanUrlRef = useRef<string | null>(null)
+  const elevationUrlRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    floorPlanUrlRef.current = floorPlanUrl
+  }, [floorPlanUrl])
+
+  useEffect(() => {
+    elevationUrlRef.current = elevationUrl
+  }, [elevationUrl])
+
+  // 글로벌 붙여넣기 감지 및 자동 분기 매핑 (Ref 기반 클로저 버그 완벽 예방)
   useEffect(() => {
     const handleGlobalPaste = (e: any) => {
       if (showReport || isLoading) return
@@ -69,9 +81,9 @@ function App() {
           const file = items[i].getAsFile()
           if (file) {
             e.preventDefault()
-            if (!floorPlanUrl) {
+            if (!floorPlanUrlRef.current) {
               handleFloorFile(file)
-            } else if (!elevationUrl) {
+            } else if (!elevationUrlRef.current) {
               handleElevationFile(file)
             }
             break
@@ -84,7 +96,7 @@ function App() {
     return () => {
       document.removeEventListener('paste', handleGlobalPaste)
     }
-  }, [floorPlanUrl, elevationUrl, showReport, isLoading])
+  }, [showReport, isLoading])
 
   // 5. 파일 처리 핸들러
   const handleFloorFile = (file: File) => {
@@ -109,7 +121,12 @@ function App() {
     e.preventDefault()
     e.stopPropagation()
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleFloorFile(e.dataTransfer.files[0])
+      const file = e.dataTransfer.files[0]
+      if (!floorPlanUrlRef.current) {
+        handleFloorFile(file)
+      } else {
+        handleElevationFile(file)
+      }
     }
   }
 
@@ -117,7 +134,12 @@ function App() {
     e.preventDefault()
     e.stopPropagation()
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      handleElevationFile(e.dataTransfer.files[0])
+      const file = e.dataTransfer.files[0]
+      if (!elevationUrlRef.current) {
+        handleElevationFile(file)
+      } else if (!floorPlanUrlRef.current) {
+        handleFloorFile(file)
+      }
     }
   }
 
