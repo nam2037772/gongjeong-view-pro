@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Munseobang Design System (MDS) - 공정뷰 Pro V1.1 UX 리팩토링 사양
+   Munseobang Design System (MDS) - 공정뷰 Pro V1.2 도면 마킹 테마 사양
    ========================================================================== */
 
 /* 1. 디자인 토큰 및 CSS 변수 */
@@ -96,7 +96,7 @@ body {
   gap: 16px;
 }
 
-/* 5. 좌측 컨트롤러 사이드바 (정보 밀도 조밀화) */
+/* 5. 좌측 컨트롤러 사이드바 */
 .mds-sidebar {
   width: 340px;
   flex-shrink: 0;
@@ -157,10 +157,6 @@ body {
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
 }
 
-.mds-field--checkbox {
-  display: none !important; /* 일반 사용자 시야에서 개발자 시뮬레이션 버튼 숨김 */
-}
-
 /* 범용 단일 업로드 드롭존 */
 .mds-dropzone {
   border: 2px dashed var(--mds-border);
@@ -183,7 +179,7 @@ body {
   color: var(--mds-text-secondary);
 }
 
-/* 업로드된 파일 자동 분류 리스트 */
+/* 업로드된 파일 리스트 스타일 */
 .mds-asset-list {
   display: flex;
   flex-direction: column;
@@ -202,6 +198,19 @@ body {
   border: 1px solid var(--mds-border);
   padding: 6px 10px;
   border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mds-asset-item:hover {
+  border-color: var(--mds-border-hover);
+  background: rgba(15, 23, 42, 0.6);
+}
+
+/* 대표 도면 선택 상태 */
+.mds-asset-item.is-selected {
+  border-color: var(--mds-accent);
+  background: rgba(56, 189, 248, 0.08);
 }
 
 .mds-asset-info {
@@ -209,23 +218,44 @@ body {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 1;
 }
 
 .mds-file-name {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--mds-text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 140px;
+  max-width: 120px;
+}
+
+.mds-asset-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mds-badge-selected {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--mds-accent);
+  background: rgba(56, 189, 248, 0.15);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.mds-badge-select-guide {
+  font-size: 9px;
+  color: var(--mds-text-muted);
 }
 
 /* 파일 자동 분류 배지 */
 .mds-file-badge {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
   flex-shrink: 0;
 }
 
@@ -259,6 +289,144 @@ body {
 
 .mds-btn-clear:hover {
   color: #f43f5e;
+}
+
+/* 6. 수동 캔버스 마킹 에디터 (.mds-markup-editor) */
+.mds-markup-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: rgba(15, 23, 42, 0.5);
+  border: 1px solid var(--mds-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.mds-markup-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mds-toolbar-btn {
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: rgba(30, 41, 59, 0.6);
+  color: var(--mds-text-secondary);
+  transition: all 0.2s ease;
+}
+
+.mds-toolbar-btn:hover {
+  color: var(--mds-text-primary);
+  border-color: var(--mds-border-hover);
+}
+
+.mds-toolbar-btn--red.is-active {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: #ef4444;
+  color: #ef4444;
+}
+
+.mds-toolbar-btn--blue.is-active {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
+.mds-toolbar-btn--secondary {
+  background: rgba(148, 163, 184, 0.08);
+  border: 1px solid var(--mds-border);
+  color: var(--mds-text-secondary);
+}
+
+.mds-markup-instruction {
+  min-height: 20px;
+}
+
+.instruction-txt {
+  font-size: 10px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.instruction-txt.red { color: #f87171; }
+.instruction-txt.blue { color: #7dd3fc; }
+
+/* 캔버스 드로잉 컨테이너 */
+.mds-markup-workspace {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4/3;
+  background: #020617;
+  border: 1px solid var(--mds-border);
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: crosshair;
+  user-select: none;
+}
+
+.mds-markup-bg-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* 마킹 영역 상자 (드래그 레이어) */
+.mds-markup-overlay-box {
+  position: absolute;
+  border-style: solid;
+  border-width: 2px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 4px;
+}
+
+.mds-markup-overlay-box--current {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.25);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
+}
+
+.mds-markup-overlay-box--next {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.25);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.3);
+}
+
+.mds-markup-overlay-box .box-badge {
+  font-size: 8px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 1px 4px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.mds-markup-overlay-box .box-remove-btn {
+  background: #000000;
+  border: none;
+  color: #ffffff;
+  font-size: 10px;
+  width: 14px;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.mds-markup-overlay-box .box-remove-btn:hover {
+  opacity: 1;
 }
 
 /* 공정 단계 선택기 */
@@ -341,7 +509,7 @@ body {
   cursor: not-allowed;
 }
 
-/* 6. 우측 결과 패널 */
+/* 7. 우측 결과 패널 */
 .mds-content {
   flex: 1;
   min-width: 0;
@@ -385,7 +553,7 @@ body {
   font-weight: 500;
 }
 
-/* 7. 생성 전 화면 개선: 흐릿한 예시 보고서 시트 및 가이드 */
+/* 생성 전 화면 개선: 흐릿한 예시 보고서 시트 및 가이드 */
 .mds-report-sample-container {
   position: relative;
   width: 100%;
@@ -398,7 +566,7 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(15, 23, 42, 0.45);
   backdrop-filter: blur(3px);
   z-index: 10;
   display: flex;
@@ -408,7 +576,7 @@ body {
 }
 
 .mds-report-sample-overlay__card {
-  background: rgba(30, 41, 59, 0.85);
+  background: rgba(30, 41, 59, 0.9);
   border: 1px solid var(--mds-accent);
   padding: 30px;
   border-radius: var(--mds-radius);
@@ -541,12 +709,54 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
 }
 
 .mds-report-card__media img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+}
+
+/* 실제 업로드 도면 컨테이너 및 오버레이 */
+.mds-report-media-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mds-report-highlight-overlay {
+  position: absolute;
+  border-style: solid;
+  border-width: 2px;
+  box-sizing: border-box;
+}
+
+.mds-report-highlight-overlay--current {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.25);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.4);
+}
+
+.mds-report-highlight-overlay--next {
+  border-color: #0284c7;
+  background: rgba(2, 132, 199, 0.25);
+  box-shadow: 0 0 8px rgba(2, 132, 199, 0.4);
+}
+
+.mds-report-highlight-overlay .overlay-badge {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  font-size: 8px;
+  font-weight: 800;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.6);
+  padding: 1px 4px;
+  border-radius: 2px;
 }
 
 .mds-report-card__content {

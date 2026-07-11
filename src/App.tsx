@@ -1,8 +1,10 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import type { ChangeEvent, DragEvent } from 'react'
 import type { ConstructionStage, RenderPreset } from './types'
 import { STAGE_LABELS, NEXT_STAGE_LABELS } from './types'
 import { getMockImages, MOCK_IMAGES } from './data/mockData'
+import { CanvasMarkup } from './components/CanvasMarkup'
+import type { MarkupBox } from './components/CanvasMarkup'
 import './App.css'
 
 interface UploadedAsset {
@@ -19,24 +21,43 @@ function App() {
   const [targetDate, setTargetDate] = useState<string>('2026-08-15')
   const [preset, setPreset] = useState<RenderPreset>('sketch')
   
-  // 업로드된 다중 자산 목록
+  // 업로드된 다중 자산 목록 및 대표 도면 선택 상태
   const [uploadedAssets, setUploadedAssets] = useState<UploadedAsset[]>([])
+  const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
+
+  // 수동 영역 마킹 상태
+  const [currentBox, setCurrentBox] = useState<MarkupBox | null>(null)
+  const [nextBox, setNextBox] = useState<MarkupBox | null>(null)
 
   // 생성 완료 상태 및 로딩 제어
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [showReport, setShowReport] = useState<boolean>(false)
+  
   const [reportData, setReportData] = useState<{
     projectName: string
     currentStage: ConstructionStage
     targetDate: string
     currentUrl: string
     targetUrl: string
+    // 실제 도면 및 마킹 정보
+    hasActualDrawing: boolean
+    drawingUrl: string | null
+    currentBox: MarkupBox | null
+    nextBox: MarkupBox | null
   } | null>(null)
 
   // 파일 인풋 참조
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  // 2. 도면 파일 자동 분류 핸들러 (Mock AI)
+  // 2. 대표 도면 자동 선택 보조 로직
+  useEffect(() => {
+    if (uploadedAssets.length > 0 && !selectedAssetId) {
+      // 업로드 시 첫 번째 파일을 자동으로 대표 도면으로 설정
+      setSelectedAssetId(uploadedAssets[0].id)
+    }
+  }, [uploadedAssets, selectedAssetId])
+
+  // 3. 도면 파일 자동 분류 핸들러 (Mock AI)
   const classifyFile = (fileName: string): 'plan' | 'elevation' | 'section' | 'general' => {
     const lowerName = fileName.toLowerCase()
     if (lowerName.includes('plan') || lowerName.includes('평면')) return 'plan'
@@ -46,23 +67,20 @@ function App() {
   }
 
   const handleFiles = (files: FileList) => {
-
-    
     Array.from(files).forEach((file) => {
       const reader = new FileReader()
       reader.onload = (e) => {
         const dataUrl = e.target?.result as string
         const category = classifyFile(file.name)
         
-        setUploadedAssets((prev) => [
-          ...prev,
-          {
-            id: crypto.randomUUID(),
-            name: file.name,
-            category,
-            dataUrl
-          }
-        ])
+        const newAsset: UploadedAsset = {
+          id: crypto.randomUUID(),
+          name: file.name,
+          category,
+          dataUrl
+        }
+
+        setUploadedAssets((prev) => [...prev, newAsset])
       }
       reader.readAsDataURL(file)
     })
@@ -87,9 +105,14 @@ function App() {
 
   const removeAsset = (id: string) => {
     setUploadedAssets((prev) => prev.filter((asset) => asset.id !== id))
+    if (selectedAssetId === id) {
+      setSelectedAssetId(null)
+      setCurrentBox(null)
+      setNextBox(null)
+    }
   }
 
-  // 3. 생성하기 로직
+  // 4. 생성하기 로직
   const handleGenerate = () => {
     if (!projectName.trim()) {
       alert('현장명을 입력해 주세요.')
@@ -100,6 +123,9 @@ function App() {
 
     // AI 이미지 생성 딜레이 모사 (800ms)
     setTimeout(() => {
+      const selectedAsset = uploadedAssets.find((a) => a.id === selectedAssetId)
+      const hasActualDrawing = !!selectedAsset
+      
       const { currentUrl, targetUrl } = getMockImages(currentStage)
 
       setReportData({
@@ -107,7 +133,11 @@ function App() {
         currentStage,
         targetDate,
         currentUrl,
-        targetUrl
+        targetUrl,
+        hasActualDrawing,
+        drawingUrl: selectedAsset ? selectedAsset.dataUrl : null,
+        currentBox,
+        nextBox
       })
 
       setIsLoading(false)
@@ -118,6 +148,10 @@ function App() {
   const handleReset = () => {
     setShowReport(false)
     setReportData(null)
+    setUploadedAssets([])
+    setSelectedAssetId(null)
+    setCurrentBox(null)
+    setNextBox(null)
   }
 
   const handlePrint = () => {
@@ -132,6 +166,9 @@ function App() {
     return '기타 자산 (Asset)'
   }
 
+  // 대표 도면 리소스 조회
+  const activeAsset = uploadedAssets.find((a) => a.id === selectedAssetId)
+
   return (
     <div className="mds-container">
       {/* 1. 상단 바 */}
@@ -139,7 +176,7 @@ function App() {
         <div className="mds-header__brand">
           <div className="mds-logo">🛠️</div>
           <h1 className="mds-title">공정뷰 Pro</h1>
-          <span className="mds-badge">MVP V1.1</span>
+          <span className="mds-badge">MVP V1.2</span>
         </div>
         <div className="mds-header__actions">
           {showReport && (
@@ -174,7 +211,7 @@ function App() {
 
             {/* 범용 도면/파일 다중 업로드 드롭존 */}
             <div className="mds-field">
-              <label>현장 도면 및 사진 업로드</label>
+              <label>현장 도면 및 사진 업로드 (PNG, JPG)</label>
               <div 
                 className="mds-dropzone mds-dropzone--multiple"
                 id="asset-upload"
@@ -186,30 +223,62 @@ function App() {
                   type="file" 
                   ref={fileInputRef} 
                   onChange={handleFileChange} 
-                  accept="image/*,application/pdf"
+                  accept="image/*"
                   multiple
                   style={{ display: 'none' }}
                 />
                 <span>📂 도면/파일 끌어다 놓기 (다중 선택 가능)</span>
               </div>
 
-              {/* 업로드된 파일 리스트 & 자동 분류 결과 */}
+              {/* 업로드된 파일 리스트 */}
               {uploadedAssets.length > 0 && (
                 <div className="mds-asset-list" id="uploaded-asset-list">
                   {uploadedAssets.map((asset) => (
-                    <div key={asset.id} className="mds-asset-item">
+                    <div 
+                      key={asset.id} 
+                      className={`mds-asset-item ${selectedAssetId === asset.id ? 'is-selected' : ''}`}
+                      onClick={() => setSelectedAssetId(asset.id)}
+                    >
                       <div className="mds-asset-info">
                         <span className={`mds-file-badge mds-file-badge--${asset.category}`}>
                           {getCategoryLabel(asset.category)}
                         </span>
                         <span className="mds-file-name" title={asset.name}>{asset.name}</span>
                       </div>
-                      <button className="mds-btn-clear" onClick={(e) => { e.stopPropagation(); removeAsset(asset.id); }}>×</button>
+                      <div className="mds-asset-actions">
+                        {selectedAssetId === asset.id ? (
+                          <span className="mds-badge-selected">★ 대표</span>
+                        ) : (
+                          <span className="mds-badge-select-guide">선택</span>
+                        )}
+                        <button 
+                          className="mds-btn-clear" 
+                          onClick={(e) => { e.stopPropagation(); removeAsset(asset.id); }}
+                        >
+                          ×
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
               )}
             </div>
+
+            {/* 수동 마킹 영역 에디터 (대표 도면이 선택되었을 때만 노출) */}
+            {activeAsset && (
+              <div className="mds-field">
+                <label>대표 도면 공정 마킹 도구</label>
+                <CanvasMarkup 
+                  imageUrl={activeAsset.dataUrl}
+                  currentBox={currentBox}
+                  nextBox={nextBox}
+                  onUpdateBoxes={(cur, nxt) => {
+                    setCurrentBox(cur)
+                    setNextBox(nxt)
+                  }}
+                />
+              </div>
+            )}
 
             {/* 현재 공정 선택 */}
             <div className="mds-field">
@@ -255,7 +324,7 @@ function App() {
               onClick={handleGenerate}
               disabled={isLoading}
             >
-              {isLoading ? '⏳ 공정 이미지 생성 중...' : '✨ 공정 예측 이미지 생성'}
+              {isLoading ? '⏳ 공정 보고서 생성 중...' : '✨ 도면 기반 공정 보고서 생성'}
             </button>
           </section>
         </aside>
@@ -265,18 +334,18 @@ function App() {
           {isLoading && (
             <div className="mds-loading-overlay">
               <div className="mds-spinner"></div>
-              <p>도면을 다차원 스케치 조감 이미지로 분석·생성하는 중입니다...</p>
+              <p>도면에 마킹 영역을 동기화하여 설명 보고서를 빌드하는 중입니다...</p>
             </div>
           )}
 
           {!showReport ? (
-            /* 생성 전 화면 개선: 투명 예시 보고서 프리뷰 및 가이드 오버레이 */
-            <div className="mds-report-sample-container">
+            /* 생성 전 화면 개선: 흐릿한 예시 보고서 프리뷰 및 가이드 오버레이 */
+            <div className="mds-report-sample-container" id="sample-container">
               <div className="mds-report-sample-overlay no-print">
                 <div className="mds-report-sample-overlay__card">
                   <div className="icon">📐</div>
                   <h3>도면 드롭 후 생성하기를 눌러주세요</h3>
-                  <p>도면을 드래그 앤 드롭하고 생성을 시작하면,<br />아래 예시와 같은 회의 보고용 예상 조감 시트가 완성됩니다.</p>
+                  <p>도면을 등록하고 <b>[마킹 영역 지정]</b>을 완료한 뒤 생성을 누르면,<br />아래 예시와 같은 도면 기반 회의 보고서가 완성됩니다.</p>
                 </div>
               </div>
               
@@ -284,7 +353,7 @@ function App() {
               <article className="mds-report-sheet mds-report-sheet--sample" id="sample-report-sheet">
                 <header className="mds-report-header">
                   <div className="mds-report-header__main">
-                    <h2>현장 공정 예측 보고서 (예시)</h2>
+                    <h2>도면 기반 공정 보고서 (예시)</h2>
                     <p className="mds-report-subtitle">건축주 및 발주처 의사결정 회의 설명 자료</p>
                   </div>
                   <div className="mds-report-meta">
@@ -312,7 +381,7 @@ function App() {
                     <div className="mds-report-card__content">
                       <h4>공정 상태: <span className="highlight">골조 공사</span></h4>
                       <p className="description">
-                        업로드된 입면도 구조 분석에 의거하여 현재 골조 단계의 예상 매스 스케치를 도시하였습니다.
+                        사용자가 등록한 도면과 선택한 공정 정보를 기준으로 작성한 시각화입니다.
                       </p>
                     </div>
                   </div>
@@ -325,7 +394,7 @@ function App() {
                     <div className="mds-report-card__content">
                       <h4>다음 예정 공정: <span className="highlight highlight--blue">마감 공사</span></h4>
                       <p className="description">
-                        해당 예상일 기준일에 도달하면 골조 및 외부 구조 완료에 따른 마감 작업 단계로 이행될 것임을 예측 시각화하였습니다.
+                        사용자가 등록한 도면과 선택한 공정 정보를 기준으로 작성한 시각화입니다.
                       </p>
                     </div>
                   </div>
@@ -337,7 +406,7 @@ function App() {
             <article className="mds-report-sheet" id="report-sheet">
               <header className="mds-report-header">
                 <div className="mds-report-header__main">
-                  <h2>현장 공정 예측 보고서</h2>
+                  <h2>도면 기반 공정 보고서</h2>
                   <p className="mds-report-subtitle">건축주 및 발주처 의사결정 회의 설명 자료</p>
                 </div>
                 <div className="mds-report-meta">
@@ -357,34 +426,68 @@ function App() {
               </header>
 
               <div className="mds-report-grid">
-                {/* ① 현재 상태 */}
+                {/* ① 현재 상태 (실제 도면 + 현재 공정 오버레이) */}
                 <div className="mds-report-card">
                   <div className="mds-report-card__label">① 현재 단계 현황</div>
-                  <div className="mds-report-card__media">
-                    {reportData?.currentUrl && (
-                      <img src={reportData.currentUrl} alt="현재 단계 조감도" />
+                  <div className="mds-report-card__media mds-report-card__media--actual">
+                    {reportData?.hasActualDrawing && reportData?.drawingUrl ? (
+                      <div className="mds-report-media-wrapper">
+                        <img src={reportData.drawingUrl} alt="현재 단계 조감도" />
+                        {reportData.currentBox && (
+                          <div 
+                            className="mds-report-highlight-overlay mds-report-highlight-overlay--current"
+                            style={{
+                              left: `${reportData.currentBox.x}%`,
+                              top: `${reportData.currentBox.y}%`,
+                              width: `${reportData.currentBox.w}%`,
+                              height: `${reportData.currentBox.h}%`
+                            }}
+                          >
+                            <span className="overlay-badge">현재 공정</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      reportData?.currentUrl && <img src={reportData.currentUrl} alt="현재 단계 조감도" />
                     )}
                   </div>
                   <div className="mds-report-card__content">
                     <h4>공정 상태: <span className="highlight">{STAGE_LABELS[reportData?.currentStage || 'foundation']}</span></h4>
                     <p className="description">
-                      업로드된 입면도 구조 분석에 의거하여 현재 {STAGE_LABELS[reportData?.currentStage || 'foundation']} 단계의 예상 매스 스케치를 도시하였습니다.
+                      사용자가 등록한 도면과 선택한 공정 정보를 기준으로 작성한 시각화입니다.
                     </p>
                   </div>
                 </div>
 
-                {/* ② 예상일 기준 상태 */}
+                {/* ② 예상일 기준 상태 (실제 도면 + 다음 공정 오버레이) */}
                 <div className="mds-report-card">
                   <div className="mds-report-card__label">② 예상일 기준 ({reportData?.targetDate}) 예측 현황</div>
-                  <div className="mds-report-card__media">
-                    {reportData?.targetUrl && (
-                      <img src={reportData.targetUrl} alt="예상일 조감도" />
+                  <div className="mds-report-card__media mds-report-card__media--actual">
+                    {reportData?.hasActualDrawing && reportData?.drawingUrl ? (
+                      <div className="mds-report-media-wrapper">
+                        <img src={reportData.drawingUrl} alt="예상일 조감도" />
+                        {reportData.nextBox && (
+                          <div 
+                            className="mds-report-highlight-overlay mds-report-highlight-overlay--next"
+                            style={{
+                              left: `${reportData.nextBox.x}%`,
+                              top: `${reportData.nextBox.y}%`,
+                              width: `${reportData.nextBox.w}%`,
+                              height: `${reportData.nextBox.h}%`
+                            }}
+                          >
+                            <span className="overlay-badge">다음 공정</span>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      reportData?.targetUrl && <img src={reportData.targetUrl} alt="예상일 조감도" />
                     )}
                   </div>
                   <div className="mds-report-card__content">
                     <h4>다음 예정 공정: <span className="highlight highlight--blue">{NEXT_STAGE_LABELS[reportData?.currentStage || 'foundation']}</span></h4>
                     <p className="description">
-                      해당 예상일 기준일에 도달하면 골조 및 외부 구조 완료에 따른 {NEXT_STAGE_LABELS[reportData?.currentStage || 'foundation']} 작업 단계로 이행될 것임을 예측 시각화하였습니다.
+                      사용자가 등록한 도면과 선택한 공정 정보를 기준으로 작성한 시각화입니다.
                     </p>
                   </div>
                 </div>
