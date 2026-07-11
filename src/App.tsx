@@ -244,7 +244,11 @@ function App() {
                     onPaste={handleFloorPaste}
                     onDragOver={handleDragOver}
                     onDrop={handleFloorDrop}
-                    onClick={() => floorInputRef.current?.click()}
+                    onClick={(e) => {
+                      if (e.target !== floorInputRef.current) {
+                        floorInputRef.current?.click()
+                      }
+                    }}
                   >
                     <input 
                       type="file" 
@@ -255,7 +259,6 @@ function App() {
                           e.target.value = ""
                         }
                       }}
-                      onClick={(e) => e.stopPropagation()}
                       accept="image/*"
                       style={{ display: 'none' }}
                     />
@@ -289,7 +292,11 @@ function App() {
                     onPaste={handleElevationPaste}
                     onDragOver={handleDragOver}
                     onDrop={handleElevationDrop}
-                    onClick={() => elevationInputRef.current?.click()}
+                    onClick={(e) => {
+                      if (e.target !== elevationInputRef.current) {
+                        elevationInputRef.current?.click()
+                      }
+                    }}
                   >
                     <input 
                       type="file" 
@@ -300,7 +307,6 @@ function App() {
                           e.target.value = ""
                         }
                       }}
-                      onClick={(e) => e.stopPropagation()}
                       accept="image/*"
                       style={{ display: 'none' }}
                     />
