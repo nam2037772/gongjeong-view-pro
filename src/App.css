@@ -904,8 +904,9 @@ body {
   }
 
   .mds-report-footer {
-    position: absolute;
-    bottom: 15mm;
+    position: relative;
+    margin-top: 30px;
+    padding-top: 15px;
     width: 100%;
     page-break-inside: avoid;
   }
