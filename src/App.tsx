@@ -281,7 +281,7 @@ function App() {
                           className="btn-remove" 
                           onClick={(e) => { e.stopPropagation(); setFloorPlanUrl(null); setFloorPlanName(null); }}
                         >
-                          ×
+                          지우기
                         </button>
                       </div>
                     ) : (
@@ -330,7 +330,7 @@ function App() {
                           className="btn-remove" 
                           onClick={(e) => { e.stopPropagation(); setElevationUrl(null); setElevationName(null); }}
                         >
-                          ×
+                          지우기
                         </button>
                       </div>
                     ) : (
