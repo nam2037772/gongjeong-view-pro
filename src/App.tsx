@@ -199,6 +199,7 @@ function App() {
                       type="file" 
                       ref={floorInputRef}
                       onChange={(e) => e.target.files && handleFloorFile(e.target.files[0])}
+                      onClick={(e) => e.stopPropagation()}
                       accept="image/*"
                       style={{ display: 'none' }}
                     />
@@ -238,6 +239,7 @@ function App() {
                       type="file" 
                       ref={elevationInputRef}
                       onChange={(e) => e.target.files && handleElevationFile(e.target.files[0])}
+                      onClick={(e) => e.stopPropagation()}
                       accept="image/*"
                       style={{ display: 'none' }}
                     />
