@@ -121,12 +121,7 @@ function App() {
     e.preventDefault()
     e.stopPropagation()
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const file = e.dataTransfer.files[0]
-      if (!floorPlanUrlRef.current) {
-        handleFloorFile(file)
-      } else {
-        handleElevationFile(file)
-      }
+      handleFloorFile(e.dataTransfer.files[0])
     }
   }
 
@@ -134,12 +129,7 @@ function App() {
     e.preventDefault()
     e.stopPropagation()
     if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-      const file = e.dataTransfer.files[0]
-      if (!elevationUrlRef.current) {
-        handleElevationFile(file)
-      } else if (!floorPlanUrlRef.current) {
-        handleFloorFile(file)
-      }
+      handleElevationFile(e.dataTransfer.files[0])
     }
   }
 
